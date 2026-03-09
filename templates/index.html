@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PLAUD AI Agent | WBR Dashboard</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        /* Custom scrollbar for the agent log */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #e5e7eb; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #d1d5db; }
+    </style>
+</head>
+<body class="bg-[#F5F5F7] text-gray-900 min-h-screen p-8">
+
+    <div id="dashboard-content" class="max-w-7xl mx-auto">
+        
+        <div class="flex flex-col md:flex-row justify-between items-start md:items-end mb-8">
+            <div>
+                <h1 class="text-3xl font-bold tracking-tight text-black mb-1">PLAUD AI Agent</h1>
+                <p class="text-sm font-semibold tracking-widest text-gray-400 uppercase">Weekly Business Review</p>
+            </div>
+            
+            <div class="mt-4 md:mt-0 flex items-center space-x-4">
+                <div class="flex items-center space-x-3">
+                    <label for="dateSelect" class="text-sm font-medium text-gray-500">Analysis Period (Past 10 Weeks):</label>
+                    <select id="dateSelect" class="bg-white border border-gray-200 text-sm rounded-lg px-3 py-2 focus:ring-black focus:border-black outline-none font-semibold text-gray-800 cursor-pointer shadow-sm">
+                        {% for date in dates %}
+                            <option value="{{ date }}" {% if date == '2026-02-23' %}selected{% endif %}>{{ date }}</option>
+                        {% endfor %}
+                    </select>
+                    <button onclick="generateReport()" class="bg-black text-white px-5 py-2 rounded-lg text-sm font-semibold hover:bg-gray-800 transition-colors shadow-sm">Run Analysis</button>
+                </div>
+                <button onclick="downloadSnapshot()" class="bg-white border border-gray-200 text-black px-4 py-2 rounded-lg text-sm font-semibold hover:bg-gray-50 transition-colors shadow-sm flex items-center">
+                    <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                    Export PDF
+                </button>
+            </div>
+        </div>
+
+        <div id="metricsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 flex flex-col justify-between h-32">
+                <h3 class="text-gray-400 text-xs font-bold tracking-widest uppercase">Signups</h3>
+                <p class="text-gray-300 text-sm font-medium">Awaiting analysis...</p>
+            </div>
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 flex flex-col justify-between h-32">
+                <h3 class="text-gray-400 text-xs font-bold tracking-widest uppercase">Sessions</h3>
+                <p class="text-gray-300 text-sm font-medium">Awaiting analysis...</p>
+            </div>
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 flex flex-col justify-between h-32">
+                <h3 class="text-gray-400 text-xs font-bold tracking-widest uppercase">Recordings</h3>
+                <p class="text-gray-300 text-sm font-medium">Awaiting analysis...</p>
+            </div>
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 flex flex-col justify-between h-32">
+                <h3 class="text-gray-400 text-xs font-bold tracking-widest uppercase">Subscriptions</h3>
+                <p class="text-gray-300 text-sm font-medium">Awaiting analysis...</p>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            
+            <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 flex flex-col h-[400px]">
+                <div class="flex justify-between items-center mb-4 border-b border-gray-100 pb-4">
+                    <h2 class="text-sm font-bold tracking-widest text-gray-400 uppercase">Key Driver Breakdown</h2>
+                    <select id="metricDropdown" class="bg-gray-50 border border-gray-200 text-sm rounded-lg p-1.5 focus:ring-black focus:border-black outline-none transition-colors hidden font-semibold text-gray-800 cursor-pointer" onchange="renderCharts()"></select>
+                </div>
+                <div id="chartsContainer" class="flex-grow flex flex-col space-y-6 overflow-y-auto pr-2">
+                    <div class="flex h-full items-center justify-center text-gray-400 text-sm font-medium">Awaiting analysis...</div>
+                </div>
+            </div>
+            
+            <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 flex flex-col h-[400px]">
+                <h2 class="text-sm font-bold tracking-widest text-gray-400 uppercase mb-4 border-b border-gray-100 pb-4">AI Analyst Report</h2>
+                <div class="bg-gray-50 border border-gray-100 rounded-xl p-5 flex-grow overflow-hidden">
+                    <pre id="agentLog" class="text-sm text-gray-800 whitespace-pre-wrap overflow-y-auto h-full font-mono leading-relaxed pr-2">Awaiting execution...</pre>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        let globalChartData = null;
+        let chartInstances = [];
+
+        async function generateReport() {
+            const date = document.getElementById('dateSelect').value;
+            const logElement = document.getElementById('agentLog');
+            
+            logElement.innerText = "Running data pipeline and querying Claude...\nThis may take a moment during the verification loop.";
+            
+            try {
+                const response = await fetch('/api/generate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ date: date })
+                });
+                
+                const data = await response.json();
+                
+                // Populate Metrics Cards
+                const grid = document.getElementById('metricsGrid');
+                grid.innerHTML = '';
+                for (const [key, val] of Object.entries(data.metrics)) {
+                    const isPositive = val.wow >= 0;
+                    const colorClass = isPositive ? 'text-emerald-600' : 'text-rose-600';
+                    const icon = isPositive ? '↗' : '↘';
+                    
+                    grid.innerHTML += `
+                        <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 flex flex-col justify-between h-32">
+                            <h3 class="text-gray-400 text-xs font-bold tracking-widest uppercase">${key}</h3>
+                            <p class="text-4xl font-bold tracking-tight text-black mt-3 mb-1">${val.current}</p>
+                            <div class="flex items-center">
+                                <span class="text-sm font-semibold ${colorClass} bg-${isPositive ? 'emerald' : 'rose'}-50 px-2 py-0.5 rounded-md">
+                                    ${icon} ${Math.abs(val.wow).toFixed(1)}%
+                                </span>
+                                <span class="text-xs text-gray-400 ml-2 font-medium">vs prev week</span>
+                            </div>
+                        </div>`;
+                }
+
+                // Populate Agent Log
+                logElement.innerText = data.agent_report;
+
+                // Configure Dynamic Charts
+                globalChartData = data.chart_data;
+                const metricDropdown = document.getElementById('metricDropdown');
+                const chartsContainer = document.getElementById('chartsContainer');
+                
+                if (globalChartData && Object.keys(globalChartData).length > 0) {
+                    metricDropdown.innerHTML = '';
+                    for (const metric of Object.keys(globalChartData)) {
+                        metricDropdown.innerHTML += `<option value="${metric}">${metric}</option>`;
+                    }
+                    metricDropdown.classList.remove('hidden');
+                    renderCharts(); // Render the chart for the first metric
+                } else {
+                    metricDropdown.classList.add('hidden');
+                    chartsContainer.innerHTML = '<div class="flex h-full items-center justify-center text-gray-400 text-sm font-medium">Metrics stable. No significant variances to display.</div>';
+                }
+            } catch (error) {
+                logElement.innerText = "Error connecting to backend server:\n" + error;
+            }
+        }
+
+        // Dynamically renders the primary chart based on the selected metric in the dropdown
+        function renderCharts() {
+            const metric = document.getElementById('metricDropdown').value;
+            const container = document.getElementById('chartsContainer');
+            container.innerHTML = '';
+            
+            // Destroy previous chart instances to prevent memory leaks
+            chartInstances.forEach(c => c.destroy());
+            chartInstances = [];
+            
+            const drivers = globalChartData[metric];
+            
+            drivers.forEach((driverData) => {
+                const wrapper = document.createElement('div');
+                wrapper.className = "relative h-full w-full bg-gray-50 border border-gray-100 rounded-xl p-4 flex-grow";
+                const canvas = document.createElement('canvas');
+                wrapper.appendChild(canvas);
+                container.appendChild(wrapper);
+                
+                Chart.defaults.font.family = "'Inter', sans-serif";
+                Chart.defaults.color = '#9ca3af';
+                
+                const ctx = canvas.getContext('2d');
+                const newChart = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: driverData.labels,
+                        datasets: [
+                            { label: 'Prev Week', data: driverData.previous, backgroundColor: '#E5E7EB', borderRadius: 4 },
+                            { label: 'Curr Week', data: driverData.current, backgroundColor: '#000000', borderRadius: 4 }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            title: { display: true, text: driverData.title, font: {size: 13, weight: '600'}, color: '#111827', padding: {bottom: 10} },
+                            legend: { display: false } 
+                        },
+                        scales: {
+                            y: { beginAtZero: true, grid: { color: '#F3F4F6', drawBorder: false } },
+                            x: { grid: { display: false, drawBorder: false } }
+                        }
+                    }
+                });
+                chartInstances.push(newChart);
+            });
+        }
+
+function downloadSnapshot() {
+            const dateStr = document.getElementById('dateSelect').value;
+            const element = document.getElementById('dashboard-content');
+            
+            // Add temporary padding for a clean PDF edge
+            const originalPadding = element.style.padding;
+            element.style.padding = '40px'; 
+            
+            // Measure True Dimensions AFTER adding padding
+            const w = element.scrollWidth;
+            const h = element.scrollHeight;
+            
+            // Configure PDF Options
+            const opt = {
+                margin:       0, 
+                filename:     `PLAUD_WBR_Analysis_${dateStr}.pdf`,
+                image:        { type: 'jpeg', quality: 1.0 },
+                html2canvas:  { 
+                    scale: 2, 
+                    useCORS: true, 
+                    backgroundColor: '#F5F5F7',
+                    scrollX: 0, 
+                    scrollY: 0,
+                    width: w,
+                    height: h
+                },
+                jsPDF: { 
+                    unit: 'px', 
+                    format: [w, h], 
+                    // Dynamically set orientation so jsPDF doesn't forcefully swap our custom width and height
+                    orientation: w > h ? 'landscape' : 'portrait' 
+                }
+            };
+            
+            // Generate, Save, and Cleanup
+            html2pdf().set(opt).from(element).save().then(() => {
+                element.style.padding = originalPadding;
+            });
+        }
+    </script>
+</body>
+</html>

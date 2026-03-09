@@ -1,0 +1,14 @@
+# Data Manipulation
+pandas==2.2.1
+numpy==1.26.4
+
+# Data Visualization
+matplotlib==3.8.3
+seaborn==0.13.2
+
+# Web Server / Backend
+Flask==3.0.2
+
+# API Integration (OpenRouter / Claude)
+requests>=2.31.0
+python-dotenv==1.0.1
